@@ -1,5 +1,8 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:google_generative_ai/google_generative_ai.dart';
+
+const String geminiApiKey = 'GEMINI_API_KAY';
 
 void main() {
   runApp(const AgriGuardApp());
@@ -62,14 +65,36 @@ class _HomePageState extends State<HomePage> {
       _analysisResult = null;
     });
 
-    // Simulate network delay
-    await Future.delayed(const Duration(seconds: 2));
+    try {
+      if (geminiApiKey == 'YOUR_API_KEY_HERE' || geminiApiKey.isEmpty) {
+        throw Exception('Please provide your Gemini API key in lib/main.dart');
+      }
+      
+      final model = GenerativeModel(
+        model: 'gemini-1.5-flash',
+        apiKey: geminiApiKey,
+      );
 
-    if (mounted) {
-      setState(() {
-        _isAnalyzing = false;
-        _analysisResult = "Analysis Complete: The crop is healthy! No major issues detected. Ensure proper watering schedules.";
-      });
+      final promptText = _textController.text.trim().isEmpty 
+          ? 'Act as an agriculture expert. Analyze this mock crop image upload: the user says they uploaded an image but no text was provided. Since it is a mock, just give general advice on common crop diseases.'
+          : 'Act as an agriculture expert. Please analyze this crop issue: ${_textController.text}.';
+
+      final content = [Content.text(promptText)];
+      final response = await model.generateContent(content);
+
+      if (mounted) {
+        setState(() {
+          _isAnalyzing = false;
+          _analysisResult = response.text ?? 'No result from Gemini.';
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isAnalyzing = false;
+          _analysisResult = 'Analysis failed: $e';
+        });
+      }
     }
   }
 
