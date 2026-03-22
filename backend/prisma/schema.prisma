@@ -1,0 +1,19 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model DiagnosisHistory {
+  id              String   @id @default(uuid())
+  userId          String?
+  cropName        String
+  detectedDisease String
+  confidenceScore Float
+  remedySteps     Json
+  imageUrl        String?
+  timestamp       DateTime @default(now())
+}
