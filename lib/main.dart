@@ -1,8 +1,9 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:google_generative_ai/google_generative_ai.dart';
+import 'package:image_picker/image_picker.dart';
 
-const String geminiApiKey = 'GEMINI_API_KAY';
+const String geminiApiKey = 'AIzaSyD0Zomh-ArzEA1e0UACzf5dQQ47UUdZx4Y';
 
 void main() {
   runApp(const AgriGuardApp());
@@ -37,23 +38,33 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final TextEditingController _textController = TextEditingController();
-  bool _mockImageSelected = false;
+  final ImagePicker _picker = ImagePicker();
+  Uint8List? _imageBytes;
   
   bool _isAnalyzing = false;
   String? _analysisResult;
 
-  void _pickImage(String source) {
-    setState(() {
-      _mockImageSelected = true;
-      _analysisResult = null; // reset result on new image
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Simulated $source Upload! (Developer Mode required for native gallery/camera access)')),
-    );
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final XFile? image = await _picker.pickImage(source: source);
+      if (image != null) {
+        final bytes = await image.readAsBytes();
+        setState(() {
+          _imageBytes = bytes;
+          _analysisResult = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to pick image: $e')),
+        );
+      }
+    }
   }
 
   void _analyze() async {
-    if (!_mockImageSelected && _textController.text.trim().isEmpty) {
+    if (_imageBytes == null && _textController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please upload an image or enter details first.')),
       );
@@ -76,10 +87,16 @@ class _HomePageState extends State<HomePage> {
       );
 
       final promptText = _textController.text.trim().isEmpty 
-          ? 'Act as an agriculture expert. Analyze this mock crop image upload: the user says they uploaded an image but no text was provided. Since it is a mock, just give general advice on common crop diseases.'
+          ? 'Act as an agriculture expert. Please analyze this crop image and identify any diseases or issues.'
           : 'Act as an agriculture expert. Please analyze this crop issue: ${_textController.text}.';
 
-      final content = [Content.text(promptText)];
+      final content = [
+        Content.multi([
+          TextPart(promptText),
+          if (_imageBytes != null)
+            DataPart('image/jpeg', _imageBytes!),
+        ])
+      ];
       final response = await model.generateContent(content);
 
       if (mounted) {
@@ -176,7 +193,7 @@ class _HomePageState extends State<HomePage> {
                                 theme,
                                 title: 'Camera Scan',
                                 icon: Icons.camera_alt_outlined,
-                                onTap: () => _pickImage('Camera'),
+                                onTap: () => _pickImage(ImageSource.camera),
                               ),
                             ),
                             const SizedBox(width: 16),
@@ -185,7 +202,7 @@ class _HomePageState extends State<HomePage> {
                                 theme,
                                 title: 'Upload Image',
                                 icon: Icons.cloud_upload_outlined,
-                                onTap: () => _pickImage('Gallery'),
+                                onTap: () => _pickImage(ImageSource.gallery),
                               ),
                             ),
                           ],
@@ -194,7 +211,7 @@ class _HomePageState extends State<HomePage> {
                         const SizedBox(height: 24),
 
                         // Image Preview
-                        if (_mockImageSelected) ...[
+                        if (_imageBytes != null) ...[
                           Container(
                             height: 250,
                             width: double.infinity,
@@ -203,13 +220,12 @@ class _HomePageState extends State<HomePage> {
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(color: theme.colorScheme.primary.withAlpha(100), width: 2),
                             ),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.check_circle_outline, size: 64, color: theme.colorScheme.primary),
-                                const SizedBox(height: 16),
-                                Text('Image Successfully Loaded', style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.bold)),
-                              ],
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(14),
+                              child: Image.memory(
+                                _imageBytes!,
+                                fit: BoxFit.cover,
+                              ),
                             ),
                           ),
                           Align(
@@ -217,7 +233,7 @@ class _HomePageState extends State<HomePage> {
                             child: TextButton.icon(
                               onPressed: () {
                                 setState(() {
-                                  _mockImageSelected = false;
+                                  _imageBytes = null;
                                   _analysisResult = null;
                                 });
                               },
