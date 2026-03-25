@@ -132,13 +132,17 @@ class _HomePageState extends State<HomePage> {
           children: [
             Expanded(
               child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
                 padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 48.0),
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 800),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
+                    child: AnimatedSize(
+                      duration: const Duration(milliseconds: 400),
+                      curve: Curves.easeInOutCubic,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
                         // Header Section
                         Text(
                           'AgriGuard 🌿',
@@ -249,15 +253,23 @@ class _HomePageState extends State<HomePage> {
                           height: 56,
                           child: ElevatedButton.icon(
                             onPressed: _isAnalyzing ? null : _analyze,
-                            icon: _isAnalyzing 
-                                ? const SizedBox(
-                                    width: 24, height: 24, 
-                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)
-                                  ) 
-                                : const Icon(Icons.saved_search, size: 28),
-                            label: Text(
-                              _isAnalyzing ? 'Analyzing...' : 'Analyze Now',
-                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                            icon: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 300),
+                              child: _isAnalyzing 
+                                  ? const SizedBox(
+                                      key: ValueKey('loading'),
+                                      width: 24, height: 24, 
+                                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)
+                                    ) 
+                                  : const Icon(Icons.saved_search, size: 28, key: ValueKey('icon')),
+                            ),
+                            label: AnimatedSize(
+                              duration: const Duration(milliseconds: 300),
+                              child: Text(
+                                _isAnalyzing ? 'Analyzing...' : 'Analyze Now',
+                                key: ValueKey(_isAnalyzing),
+                                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                              ),
                             ),
                             style: ElevatedButton.styleFrom(
                               foregroundColor: Colors.white, 
@@ -309,14 +321,18 @@ class _HomePageState extends State<HomePage> {
                                     ),
                                   ),
                                   child: Center(
-                                    child: Text(
-                                      _analysisResult ?? 'Results will appear here after analysis',
-                                      style: theme.textTheme.bodyLarge?.copyWith(
-                                        color: _analysisResult != null ? theme.colorScheme.primary : Colors.grey[500],
-                                        fontWeight: _analysisResult != null ? FontWeight.w500 : FontWeight.normal,
-                                        fontStyle: _analysisResult != null ? FontStyle.normal : FontStyle.italic,
+                                    child: AnimatedSwitcher(
+                                      duration: const Duration(milliseconds: 300),
+                                      child: Text(
+                                        _analysisResult ?? 'Results will appear here after analysis',
+                                        key: ValueKey(_analysisResult),
+                                        style: theme.textTheme.bodyLarge?.copyWith(
+                                          color: _analysisResult != null ? theme.colorScheme.primary : Colors.grey[500],
+                                          fontWeight: _analysisResult != null ? FontWeight.w500 : FontWeight.normal,
+                                          fontStyle: _analysisResult != null ? FontStyle.normal : FontStyle.italic,
+                                        ),
+                                        textAlign: TextAlign.center,
                                       ),
-                                      textAlign: TextAlign.center,
                                     ),
                                   ),
                                 ),
@@ -325,6 +341,7 @@ class _HomePageState extends State<HomePage> {
                           ),
                         ),
                       ],
+                    ),
                     ),
                   ),
                 ),
